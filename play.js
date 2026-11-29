@@ -218,7 +218,7 @@
   function openWorld(visit = 'follow') {
     if (drawer.open) closeDrawer();
     const url = new URL('world/', document.baseURI);
-    url.search = new URLSearchParams({visit, embed: '1', shell: '1', v: '20261130-follow'});
+    url.search = new URLSearchParams({visit, embed: '1', shell: '1', v: '20261130-walk'});
     setCamera(visit === 'follow' ? 'follow' : 'visit');
     world.src = url.href;
   }

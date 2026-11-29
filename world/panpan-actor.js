@@ -1071,7 +1071,7 @@ const PanpanActor = (() => {
             }
             if(entrance.onExit){
                 if(onStreet) position(...anchor,'walk');
-                else if(entrance.linkedDoor) position(...anchor,'exit');
+                else position(...anchor,'exit');
                 completeExit();
                 return false;
             }
@@ -1523,9 +1523,10 @@ const PanpanActor = (() => {
             if(entrance.releaseProp) onTableProp?.(entrance.releaseProp.prop.name,true);
             if(entrance.releaseMain) onTableProp?.('mainparcel',true);
             const done=entrance.onExit;
+            const holdAtEnd=entrance.holdAtEnd;
             entrance=undefined;
             request=0;
-            actor.hidden=true;
+            actor.hidden=!holdAtEnd;
             done();
         }
 
@@ -2095,29 +2096,29 @@ const PanpanActor = (() => {
             sync();
         }
 
-        function walkStreet(points,done){
+        function walkStreet(points,done,{holdAtEnd=false}={}){
             if(finishingMotion()&&enabled&&!reducedMotion.matches&&!document.hidden){
-                entrance.pending=()=>walkStreet(points,done);
+                entrance.pending=()=>walkStreet(points,done,{holdAtEnd});
                 return;
             }
             if(needsLeafFinish()&&enabled&&!reducedMotion.matches&&!document.hidden){
-                finishLeaf(()=>walkStreet(points,done));
+                finishLeaf(()=>walkStreet(points,done,{holdAtEnd}));
                 return;
             }
             if(needsWrongTurnFinish()&&enabled&&!reducedMotion.matches&&!document.hidden){
-                finishWrongTurn(()=>walkStreet([currentPosition,...points.slice(1)],done));
+                finishWrongTurn(()=>walkStreet([currentPosition,...points.slice(1)],done,{holdAtEnd}));
                 return;
             }
             if(needsUmbrellaClose()&&enabled&&!reducedMotion.matches&&!document.hidden){
-                closeUmbrella(()=>walkStreet(points,done));
+                closeUmbrella(()=>walkStreet(points,done,{holdAtEnd}));
                 return;
             }
             if(scene==='alley'&&pose==='umbrella-flip'&&umbrellaHeld&&currentPhase==='activity'&&enabled&&!reducedMotion.matches&&!document.hidden){
-                returnUmbrella(()=>walkStreet(points,done));
+                returnUmbrella(()=>walkStreet(points,done,{holdAtEnd}));
                 return;
             }
             if(scene==='alley'&&pose==='guard-groceries'&&groceriesHeld&&currentPhase==='activity'&&enabled&&!reducedMotion.matches&&!document.hidden){
-                returnGroceries(()=>walkStreet(points,done));
+                returnGroceries(()=>walkStreet(points,done,{holdAtEnd}));
                 return;
             }
             const target=points.at(-1);
@@ -2138,7 +2139,7 @@ const PanpanActor = (() => {
             actor.hidden=false;
             actor.dataset.pose=pose;
             entrance={path,cycles,duration:Math.min(9,Math.max(.75,path.length*.088)),onStreet:true,onExit:done,
-                turnBeforeWalk,streetFacing:firstFlip};
+                turnBeforeWalk,streetFacing:firstFlip,holdAtEnd};
             stepIn(0);
             sync();
         }

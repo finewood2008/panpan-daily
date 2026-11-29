@@ -17,6 +17,7 @@
     let propAction;
     let following=false;
     let departure;
+    let waitingDeparture;
     let streetTrip;
     let showerEntry;
     let showerMotion;
@@ -211,6 +212,7 @@
         const {width:w,height:h,pictureWidth,propX}=camera;
         const crop=(pictureWidth-w)/2;
         const actorHere=Boolean(actorAnchor);
+        const followingWalk=following&&(departure||actorPhase==='walk'||actorPhase==='exit'||actorPhase==='turn');
         const showerView=place==='bathroom'&&Boolean(state?.bathroomAction);
         const center=place==='fortune'?51.5:actorPhase==='sleep'?bed.pillow[0]:actorHere?actorAnchor[0]:showerView?showerDoor[0]:place===state?.place?41:scenes[place].center;
         const offset=(50-(center??47))/100*pictureWidth;
@@ -223,12 +225,12 @@
             desired=Math.max(desired,doorOffset);
         }
         let shift=place==='home'?(roomView??desired):desired;
-        if(propX!==undefined){
+        if(propX!==undefined&&!followingWalk){
             const propOffset=pictureWidth/2-propX;
             const propRadius=w/2-Math.min(52,w*.15);
             shift=Math.max(propOffset-propRadius,Math.min(propOffset+propRadius,shift));
         }
-        if(actorHere&&w<640&&(place!=='home'||roomView===undefined)){
+        if(actorHere&&(w<640||followingWalk)&&(place!=='home'||roomView===undefined)){
             const actorOffset=(actorAnchor[0]/100-.5)*pictureWidth;
             shift=Math.max(-actorOffset-visibleRadius,Math.min(-actorOffset+visibleRadius,shift));
         }
@@ -422,7 +424,7 @@
 
     function currentActivity(){
         const host=!isSleeping(state)&&!following&&state.place!==place?(hosts[place]??state):state;
-        return preview??departure?.activity??streetTrip??(showerEntry?enterShower:liveBit?.activity??host);
+        return preview??departure?.activity??streetTrip??(showerEntry?enterShower:liveBit?.activity??waitingDeparture??host);
     }
 
     function canAnimate(){
@@ -447,12 +449,16 @@
                     return;
                 }
             }
+            if(!sheet.open&&state.place!=='away'&&state.place!=='alley'){
+                go(state.place,{follow:true,arrival:true,streetArrival:true});
+                return;
+            }
             streetTrip=undefined;
             if(state.place!=='alley') actor.show(null);
             if(state.place==='away') mapView.setFocus(undefined,canAnimate());
             render();
             keepFollowing();
-        });
+        },{holdAtEnd:true});
     }
 
     function startDeparture(previous,now){
@@ -464,7 +470,8 @@
             place==='bathroom'&&state.place==='home'?'home':undefined;
         const trip={activity,nextRoom};
         departure=trip;
-        if(nextRoom==='bathroom') roomView=undefined;
+        if(following||nextRoom==='bathroom') roomView=undefined;
+        if(following&&state.place!=='alley'&&state.place!=='away') loadInterior(state.place).catch(()=>{});
         cancelShowerMotion();
         showerEntry=false;
         const inShower=Boolean(previous.bathroomAction);
@@ -543,7 +550,13 @@
         const now=minuteNow();
         const previous=state;
         state=snapshot(now);
-        startDeparture(previous,now);
+        if(!following||waitingDeparture?.place!==place||state.place===place) waitingDeparture=undefined;
+        if(following&&sheet.open){
+            if(previous?.place===place&&state.place!==place) waitingDeparture=previous;
+        }else{
+            startDeparture(waitingDeparture??previous,now);
+            waitingDeparture=undefined;
+        }
         lastMinute=now;
         if(state.pose==='sleep'){
             if(propAction) clearTimeout(propAction.timer);
@@ -694,7 +707,7 @@
         return [anchor[0]*mapWidth/100-margin,anchor[1]*mapHeight/100,close?520:mapWidth,close?515:mapHeight];
     }
 
-    async function go(id,{action,follow=false,arrival=false,crossing,roomEntry}={}){
+    async function go(id,{action,follow=false,arrival=false,crossing,roomEntry,streetArrival=false}={}){
         if(action&&warnIfSleeping()) action=undefined;
         if(propAction&&action!==propAction.action){
             clearTimeout(propAction.timer);
@@ -710,7 +723,7 @@
             if(stopFollowing&&id==='alley') mapView.setFocus(undefined,canAnimate());
             return;
         }
-        if(departure||streetTrip){
+        if(departure||(streetTrip&&!streetArrival)){
             departure=undefined;
             streetTrip=undefined;
             actor.show(null);
@@ -730,7 +743,7 @@
             if(crossing) playStreetCrossing(crossing);
             return;
         }
-        const camera=fromMap&&scenes[id].entry?mapView.setFocus(scenes[id].entry.view,animate):undefined;
+        const camera=fromMap&&!streetArrival&&scenes[id].entry?mapView.setFocus(scenes[id].entry.view,animate):undefined;
         try{
             await Promise.all([
                 camera,loadInterior(id),
@@ -740,6 +753,7 @@
         }catch{
             if(destination!==request) return;
             destination=undefined;
+            if(streetArrival) streetTrip=undefined;
             setFollowing(false);
             if(fromMap){
                 $('hotspots').hidden=false;
@@ -750,6 +764,10 @@
             return;
         }
         if(destination!==request) return;
+        if(streetArrival){
+            streetTrip=undefined;
+            actor.show(null);
+        }
         showPlace(id,action,arrival);
         if(id==='stall') PanpanComicStall.loadDisplay($('stall-covers'));
     }
