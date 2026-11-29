@@ -21,3 +21,11 @@
   .panpan-embedded .game { width: calc(100% - 14px); padding-top: 7px; }
   .panpan-embedded .game .stage { height: clamp(325px, 60svh, 640px); }
 }
+.panpan-shell .game { width: 100%; max-width: none; padding: 0; }
+.panpan-shell .game .stage {
+  height: 100dvh; min-height: 0; max-height: none; aspect-ratio: auto;
+  border: 0; border-radius: 0; box-shadow: none;
+}
+.panpan-shell .game .stage[data-fortune-open] { height: 58dvh; }
+.panpan-shell .game :is(.map-camera, .dock) { display: none; }
+.panpan-shell .fortune-desk { margin-inline: 10px; width: auto; }

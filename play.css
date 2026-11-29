@@ -32,6 +32,9 @@ button:disabled { cursor: default; }
   background: var(--ink); border: 1px solid var(--gold-line); border-radius: 19px;
   box-shadow: 0 15px 40px color-mix(in oklch, black 38%, transparent);
 }
+.scene-world { display: block; position: absolute; inset: 54px 0 0; width: 100%; height: calc(100% - 54px); border: 0; }
+.scene [hidden] { display: none !important; }
+.scene:not([data-camera="map"]) :is(.pan-controls, .map-status) { display: none; }
 .scene-viewport { position: absolute; inset: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .scene-viewport::-webkit-scrollbar { display: none; }
 .map-art { position: relative; width: 100%; height: 100%; isolation: isolate; }
@@ -84,6 +87,12 @@ button:disabled { cursor: default; }
   position: absolute; z-index: 5; inset: 12px 12px auto;
   display: flex; justify-content: space-between; pointer-events: none;
 }
+.scene:not([data-camera="map"]) .scene-tools {
+  inset: 0 0 auto; height: 54px; align-items: center; padding: 4px 8px;
+  border-bottom: 1px solid var(--border); background: var(--ink);
+}
+.scene-actions { display: flex; align-items: center; gap: 7px; }
+.follow-state { padding-inline: 3px; color: var(--muted); font-size: 12px; }
 .place-button, .time-button {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   min-height: 44px; padding: 4px 10px; color: var(--fg); border: 1px solid var(--gold-line);
@@ -92,6 +101,7 @@ button:disabled { cursor: default; }
 .place-button:hover, .time-button:hover { border-color: var(--accent); }
 .place-button img { width: 24px; height: 24px; object-fit: contain; }
 .place-button span { font-size: 13px; }
+#follow-button { font-size: 13px; }
 .time-button strong { font-size: 14px; }
 .time-button small { color: var(--muted); font-size: 12px; }
 .pan-controls, .map-status { position: absolute; z-index: 5; bottom: 12px; }

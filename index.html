@@ -280,7 +280,7 @@
   </style>
   <meta name="theme-color" content="#181f22">
   <link rel="icon" href="assets/panpan-2d/portrait.webp" type="image/webp">
-  <link rel="stylesheet" href="play.css?v=20261130-scenes">
+  <link rel="stylesheet" href="play.css?v=20261130-follow">
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -310,18 +310,23 @@
   </div>
 </header>
 <main class="container game-shell" id="content">
-  <section class="scene" id="scene" data-od-id="street" aria-label="城中村地图">
-    <div class="scene-viewport" id="scene-viewport" tabindex="0" aria-label="左右滑动街景，选择地点">
+  <section class="scene" id="scene" data-camera="follow" data-od-id="street" aria-label="潘潘达小世界场景">
+    <iframe class="scene-world" id="scene-world" title="潘潘的生活场景" allow="camera; fullscreen; autoplay"></iframe>
+    <div class="scene-viewport" id="scene-viewport" tabindex="0" aria-label="左右滑动街景，选择地点" hidden>
       <div class="map-art" id="map-art">
         <img class="street-art" src="assets/map-h5.webp" alt="深圳城中村全景" width="2432" height="941" fetchpriority="high" draggable="false">
         <div class="map-pins" id="map-pins"></div>
-        <button class="map-player" id="map-player" type="button" data-open="play" data-target="follow" aria-label="跟着潘潘" aria-haspopup="dialog"><img src="assets/panpan.webp" alt="" draggable="false"></button>
+        <button class="map-player" id="map-player" type="button" data-open="follow" aria-label="跟着潘潘"><img src="assets/panpan.webp" alt="" draggable="false"></button>
       </div>
     </div>
     <div class="scene-tools">
-      <button class="place-button" type="button" data-open="places" aria-haspopup="dialog">
-        <img src="assets/ui-icons/map.webp" width="25" height="25" alt=""><span>地点</span>
-      </button>
+      <div class="scene-actions">
+        <button class="place-button" type="button" data-open="places" aria-haspopup="dialog">
+          <img src="assets/ui-icons/map.webp" width="25" height="25" alt=""><span>地点</span>
+        </button>
+        <span class="follow-state" id="follow-state">跟随中</span>
+        <button class="place-button" id="follow-button" type="button" data-open="follow" hidden>跟着潘潘</button>
+      </div>
       <button class="time-button" type="button" data-open="clock" aria-label="时间、天气和日程" aria-haspopup="dialog">
         <strong id="clock" class="num">17:20</strong><small id="weather"></small>
       </button>
@@ -349,7 +354,7 @@
     <header class="drawer-header">
       <button class="scene-control" type="button" id="drawer-back" aria-label="返回"><svg class="icon" aria-hidden="true"><use href="#i-left"></use></svg></button>
       <div><small id="drawer-location"></small><h2 id="drawer-title"></h2></div>
-      <button class="scene-control" type="button" id="drawer-close" aria-label="回到巷子"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      <button class="scene-control" type="button" id="drawer-close" aria-label="关掉面板，返回场景"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
     </header>
     <div class="drawer-body" id="drawer-body"></div>
   </div>
@@ -365,6 +370,6 @@ try {
 <script src="world/street-layout.js" defer></script>
 <script src="world/world.js" defer></script>
 <script src="catalog.js" defer></script>
-<script src="play.js?v=20261130-scenes" defer></script>
+<script src="play.js?v=20261130-follow" defer></script>
 </body>
 </html>

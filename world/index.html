@@ -7,13 +7,15 @@
 <title>潘潘的小日子</title>
 <script>
 const worldQuery = new URLSearchParams(location.search);
-if (worldQuery.has('embed')) document.documentElement.classList.add('panpan-embedded');
-else if (!worldQuery.has('visit') && !worldQuery.has('preview') && window.top === window.self) {
+if (worldQuery.has('embed')) {
+    document.documentElement.classList.add('panpan-embedded');
+    if (worldQuery.has('shell')) document.documentElement.classList.add('panpan-shell');
+} else if (!worldQuery.has('visit') && !worldQuery.has('preview') && window.top === window.self) {
     location.replace(new URL('../' + location.hash, location.href));
 }
 </script>
 <link rel="stylesheet" href="game.css">
-<link rel="stylesheet" href="../embed.css?v=20261130-scenes">
+<link rel="stylesheet" href="../embed.css?v=20261130-follow">
 <link rel="stylesheet" href="comic-stall.css">
 <link rel="stylesheet" href="fortune-stall.css">
 <link rel="stylesheet" href="variety-shop.css">
@@ -29,8 +31,8 @@ else if (!worldQuery.has('visit') && !worldQuery.has('preview') && window.top ==
 <script src="comic-stall.js" defer></script>
 <script src="fortune-stall.js" defer></script>
 <script src="stall-photo.js" defer></script>
-<script src="variety-shop.js" defer></script>
-<script src="game.js?v=20261130-h5" defer></script>
+<script src="variety-shop.js?v=20261130-follow" defer></script>
+<script src="game.js?v=20261130-follow" defer></script>
 <link rel="canonical" href="https://finewood2008.github.io/panpan-daily/world/">
 </head>
 <body>

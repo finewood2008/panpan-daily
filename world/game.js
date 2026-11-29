@@ -705,7 +705,7 @@
             showerEntry=false;
         }
         const stopFollowing=following&&!follow;
-        following=follow;
+        setFollowing(follow);
         if(!action&&!preview&&!streetTrip&&!crossing&&place===id&&destination?.id===id){
             if(stopFollowing&&id==='alley') mapView.setFocus(undefined,canAnimate());
             return;
@@ -740,7 +740,7 @@
         }catch{
             if(destination!==request) return;
             destination=undefined;
-            following=false;
+            setFollowing(false);
             if(fromMap){
                 $('hotspots').hidden=false;
                 $('alley-update').hidden=Boolean(preview);
@@ -851,6 +851,14 @@
         go(shift.place==='away'?'alley':shift.place,{follow:true});
     }
 
+    function setFollowing(value){
+        if(following===value) return;
+        following=value;
+        if(document.documentElement.classList.contains('panpan-shell')&&window.parent!==window){
+            window.parent.postMessage(value?'panpan:world:following':'panpan:world:visiting',location.origin);
+        }
+    }
+
     $('visit').onclick=()=>{
         body.innerHTML=`
             <div class="visit-intro">
@@ -926,7 +934,7 @@
 
     function openFortune(){
         if(!fortuneSession){
-            following=false;
+            setFollowing(false);
             fortuneDesk.hidden=false;
             stage.setAttribute('data-fortune-open','');
             fortuneCup.setAttribute('aria-expanded','true');

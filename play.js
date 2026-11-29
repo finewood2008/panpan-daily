@@ -9,26 +9,21 @@
   })[character]);
 
   const places = [
-    { id: 'photo', name: '大头贴铺', tip: '和潘潘拍一张四格合影', x: 25, y: 57, gate: 'secondhand', view: 'play' },
-    { id: 'home', name: '潘潘小屋', tip: '去房间坐坐，翻一翻手记', x: 48, y: 39, gate: 'home', view: 'play' },
-    { id: 'books', name: '二手漫画摊', tip: '去摊位翻漫画，和摊主聊聊', x: 45, y: 78, gate: 'stall', view: 'play' },
-    { id: 'fortune', name: '潘半仙', tip: '抽一支签，听潘潘解签', x: 55, y: 75, gate: 'fortune', view: 'play' },
-    { id: 'shop', name: '巷尾杂货铺', tip: '看看货架和生活小物', x: 68, y: 29, gate: 'pack', view: 'play' },
-    { id: 'noodle', name: '巷口面馆', tip: '到面馆坐坐，也可以看短动画', image: 'panpan-2d/bowl-table.webp', x: 72, y: 65, gate: 'noodle', view: 'play' },
+    { id: 'photo', name: '大头贴铺', tip: '和潘潘拍一张四格合影', x: 25, y: 57, gate: 'secondhand', visit: 'photo-studio' },
+    { id: 'home', name: '潘潘小屋', tip: '去房间坐坐，翻一翻手记', x: 48, y: 39, gate: 'home', visit: 'home' },
+    { id: 'books', name: '二手漫画摊', tip: '去摊位翻漫画，和摊主聊聊', x: 45, y: 78, gate: 'stall', visit: 'stall' },
+    { id: 'fortune', name: '潘半仙', tip: '抽一支签，听潘潘解签', x: 55, y: 75, gate: 'fortune', visit: 'fortune-stall' },
+    { id: 'shop', name: '巷尾杂货铺', tip: '看看货架和生活小物', x: 68, y: 29, gate: 'pack', visit: 'variety-shop' },
+    { id: 'noodle', name: '巷口面馆', tip: '到面馆坐坐，也可以看短动画', image: 'panpan-2d/bowl-table.webp', x: 72, y: 65, gate: 'noodle', visit: 'noodle' },
   ];
   const placeById = Object.fromEntries(places.map((item) => [item.id, item]));
   const playables = {
-    photo: ['大头贴铺', '榕树旁', 'world/?visit=photo-studio'],
-    fortune: ['潘半仙', '巷口算命摊', 'world/?visit=fortune-stall'],
-    shop: ['巷尾杂货铺', '街坊铺子', 'world/?visit=variety-shop'],
-    home: ['潘潘小屋', '二楼', 'world/?visit=home'],
-    noodle: ['巷口面馆', '面馆放映角', 'world/?visit=noodle'],
-    books: ['二手漫画摊', '路口', 'world/?visit=stall'],
-    follow: ['跟着潘潘', '城中村', 'world/?visit=follow'],
     games: ['深圳浮生记', '游戏角 · 单机版', 'games/hustle/'],
     model: ['潘潘达 3D 角色', '小屋相册', 'models/'],
   };
 
+  const scene = $('scene');
+  const world = $('scene-world');
   const viewport = $('scene-viewport');
   const art = $('map-art');
   const player = $('map-player');
@@ -77,7 +72,7 @@
     panpan: () => ['潘潘现在', '城中村', `<div class="panpan-panel">
       <img src="${featureIcon('follow')}" width="70" height="70" alt="">
       <p id="panpan-status">${escape(PanpanGame.snapshot(PanpanTime.minuteNow()).label)}</p>
-      ${button('跟着潘潘', 'play', 'follow', true)}
+      ${button('跟着潘潘', 'follow', '', true)}
     </div>`],
   };
 
@@ -117,10 +112,6 @@
     if (view === 'play') {
       const [title, location, src] = playables[id];
       const url = new URL(src, document.baseURI);
-      if (url.pathname.endsWith('/world/')) {
-        url.searchParams.set('embed', '1');
-        url.searchParams.set('v', '20261130-scenes');
-      }
       content = [title, location, `<iframe class="game-frame" title="${escape(title)}" src="${escape(url.href)}" allow="camera; fullscreen; autoplay"></iframe>`];
     } else if (view === 'clock') content = clockPanel();
     else if (view in catalogs) content = catalogs[view]();
@@ -142,8 +133,6 @@
     if (active) active.scroll = drawerBody.scrollTop;
     else focusFrom = document.activeElement;
     stack.push({ view, id, scroll: 0 });
-    if (placeById[view]) registerVisit(view);
-    if (view === 'play' && placeById[id]) registerVisit(id);
     renderView();
   }
 
@@ -218,14 +207,31 @@
     player.style.top = `${position[1]}%`;
   }
 
-  function travel(id) {
-    const place = placeById[id];
+  function setCamera(camera) {
+    scene.dataset.camera = camera;
+    viewport.hidden = camera !== 'map';
+    world.hidden = camera === 'map';
+    $('follow-state').hidden = camera !== 'follow';
+    $('follow-button').hidden = camera === 'follow';
+  }
+
+  function openWorld(visit = 'follow') {
     if (drawer.open) closeDrawer();
-    const marker = $('map-pins').querySelector(`[data-travel="${id}"]`);
-    if (compact.matches) panTo(place.x);
+    const url = new URL('world/', document.baseURI);
+    url.search = new URLSearchParams({visit, embed: '1', shell: '1', v: '20261130-follow'});
+    setCamera(visit === 'follow' ? 'follow' : 'visit');
+    world.src = url.href;
+  }
+
+  function travel(id) {
     registerVisit(id);
-    marker.focus({ preventScroll: true });
-    openView(place.view, id);
+    openWorld(placeById[id].visit);
+  }
+
+  function browseMap() {
+    setCamera('map');
+    panTo(46.5);
+    updatePanControls();
   }
 
   function movePanpan(scene) {
@@ -267,7 +273,8 @@
     const target = event.target.closest('button');
     if (!target) return;
     if (target.dataset.travel) return void travel(target.dataset.travel);
-    if (target.dataset.open === 'map') return panTo(46.5);
+    if (target.dataset.open === 'map') return browseMap();
+    if (target.dataset.open === 'follow') return openWorld();
     if (target.dataset.open) return openView(target.dataset.open, target.dataset.target);
     if (target.dataset.pan) {
       viewport.scrollBy({ left: Number(target.dataset.pan) * viewport.clientWidth * .68, behavior: motion.matches ? 'auto' : 'smooth' });
@@ -281,7 +288,9 @@
 
   $('drawer-back').addEventListener('click', back);
   window.addEventListener('message', (event) => {
-    if (event.origin !== location.origin || event.source !== drawerBody.querySelector('iframe')?.contentWindow) return;
+    if (event.origin !== location.origin || event.source !== world.contentWindow || world.hidden) return;
+    if (event.data === 'panpan:world:following') setCamera('follow');
+    if (event.data === 'panpan:world:visiting') setCamera('visit');
     if (event.data === 'panpan:scene:notes') openView('notes');
     if (event.data === 'panpan:scene:films') openView('films');
     if (event.data === 'panpan:scene:model') openView('play', 'model');
@@ -303,8 +312,5 @@
   placePlayer(playerPosition);
   renderTime();
   setInterval(renderTime, 1000);
-  requestAnimationFrame(() => {
-    if (compact.matches) panTo(46.5, true);
-    updatePanControls();
-  });
+  openWorld();
 })();

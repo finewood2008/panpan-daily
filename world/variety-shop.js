@@ -41,7 +41,14 @@ const PanpanShop=(()=>{
     const goods=new Map(products.map(item=>[item.id,item]));
     const bagKey='panpan.variety-bag-v1';
     const price=amount=>'¥'+amount;
-    const shopHref=id=>'shop.html?item='+id;
+    const shellMode=new URLSearchParams(location.search).has('shell');
+    function shopHref(id){
+        const query=new URLSearchParams();
+        if(id) query.set('item',id);
+        if(shellMode) query.set('shell','1');
+        const suffix=query.toString();
+        return 'shop.html'+(suffix?'?'+suffix:'');
+    }
 
     function art(item){
         const sheet=item.sheet?'--product-sheet:url(../assets/variety-'+item.sheet+'.webp);':'';
@@ -62,7 +69,7 @@ const PanpanShop=(()=>{
 
     function show(body){
         body.innerHTML='<div class="variety-shelf-head"><span>示例售价</span>'+
-            '<a class="text-button" href="shop.html">逛潘潘网店 ↗</a></div>'+
+            '<a class="text-button" href="'+shopHref()+'">逛潘潘网店 ↗</a></div>'+
             '<div class="goods-grid goods-grid--shelf">'+cards(products.slice(0,6),true)+'</div>';
     }
 
@@ -76,6 +83,13 @@ const PanpanShop=(()=>{
     }
 
     function storePage(){
+        if(shellMode){
+            const back=document.querySelector('.shop-top a');
+            const url=new URL(back.href);
+            url.searchParams.set('shell','1');
+            url.searchParams.set('v','20261130-follow');
+            back.href=url.href;
+        }
         const grid=document.getElementById('goods-grid');
         const filters=document.getElementById('goods-filters');
         const openBag=document.getElementById('shop-open-bag');
