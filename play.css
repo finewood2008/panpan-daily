@@ -64,9 +64,9 @@ button:disabled { cursor: default; }
   border-radius: 8px; background: var(--overlay); color: var(--fg); font-size: 12px;
   transition: opacity .15s;
 }
-.pin:focus-visible, .pin[aria-busy="true"] { z-index: 2; }
+.pin:focus-visible { z-index: 2; }
 .pin:focus-visible .pin-label { visibility: visible; opacity: 1; }
-.pin:focus-visible .pin-symbol, .pin[aria-busy="true"] .pin-symbol { border-color: var(--accent); }
+.pin:focus-visible .pin-symbol { border-color: var(--accent); }
 @media (hover: hover) {
   .pin:hover { z-index: 2; }
   .pin:hover .pin-label { visibility: visible; opacity: 1; }
@@ -135,7 +135,6 @@ button:disabled { cursor: default; }
 .drawer-header h2 { font-size: clamp(22px, 4vw, 32px); }
 .drawer-header small { display: block; margin-bottom: 3px; color: var(--muted); font-size: 10px; letter-spacing: .12em; }
 .drawer-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px; }
-.collection-action { margin-top: 14px; }
 .collection-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .tile {
   padding: 0; min-width: 0; overflow: hidden; text-align: left; color: var(--fg);

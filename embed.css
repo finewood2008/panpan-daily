@@ -4,6 +4,19 @@
 .panpan-embedded .story-topbar { display: none; }
 .panpan-embedded .game { width: calc(100% - 20px); padding-top: 10px; }
 .panpan-embedded .game .stage { height: clamp(330px, 70svh, 730px); }
+.scene-library { display: none; gap: 6px; position: absolute; z-index: 5; top: 12px; right: 12px; }
+.panpan-embedded .stage[data-scene="home"] [data-scene-library="home"],
+.panpan-embedded .stage[data-scene="noodle"] [data-scene-library="noodle"] { display: flex; }
+.scene-library a {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px;
+  padding: 4px 8px; border: 1px solid #e1d4b451; border-radius: 8px; background: #222725e8;
+  color: var(--bone); font-size: 12px; text-decoration: none; white-space: nowrap;
+}
+.scene-library a:hover, .scene-library a:focus-visible { border-color: var(--amber); }
+.scene-library img { object-fit: contain; }
+@media (max-width: 560px) {
+  .scene-library { flex-direction: column; top: 8px; right: 8px; }
+}
 @media (max-width: 760px) {
   .panpan-embedded .game { width: calc(100% - 14px); padding-top: 7px; }
   .panpan-embedded .game .stage { height: clamp(325px, 60svh, 640px); }

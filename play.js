@@ -3,28 +3,28 @@
   const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
   const asset = (path) => `assets/${path}`;
   const featureIcon = (id) => asset(`ui-icons/${id}.webp`);
+  const placeIcon = (item) => item.image ? asset(item.image) : featureIcon(item.id);
   const escape = (value) => String(value).replace(/[&<>"']/g, (character) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[character]);
 
   const places = [
     { id: 'photo', name: '大头贴铺', tip: '和潘潘拍一张四格合影', x: 25, y: 57, gate: 'secondhand', view: 'play' },
-    { id: 'home', name: '潘潘小屋', tip: '去房间坐坐，翻一翻手记', x: 48, y: 39, gate: 'home', view: 'home' },
-    { id: 'books', name: '二手漫画摊', tip: '翻潘潘的四格漫画', x: 45, y: 78, gate: 'stall', view: 'books' },
+    { id: 'home', name: '潘潘小屋', tip: '去房间坐坐，翻一翻手记', x: 48, y: 39, gate: 'home', view: 'play' },
+    { id: 'books', name: '二手漫画摊', tip: '去摊位翻漫画，和摊主聊聊', x: 45, y: 78, gate: 'stall', view: 'play' },
     { id: 'fortune', name: '潘半仙', tip: '抽一支签，听潘潘解签', x: 55, y: 75, gate: 'fortune', view: 'play' },
     { id: 'shop', name: '巷尾杂货铺', tip: '看看货架和生活小物', x: 68, y: 29, gate: 'pack', view: 'play' },
-    { id: 'films', name: '面馆放映角', tip: '坐一会儿，看潘潘的短动画', x: 72, y: 65, gate: 'noodle', view: 'films' },
-    { id: 'games', name: '游戏角', tip: '玩《深圳浮生记》', x: 85, y: 78, gate: 'noodle', view: 'play' },
+    { id: 'noodle', name: '巷口面馆', tip: '到面馆坐坐，也可以看短动画', image: 'panpan-2d/bowl-table.webp', x: 72, y: 65, gate: 'noodle', view: 'play' },
   ];
   const placeById = Object.fromEntries(places.map((item) => [item.id, item]));
   const playables = {
     photo: ['大头贴铺', '榕树旁', 'world/?visit=photo-studio'],
     fortune: ['潘半仙', '巷口算命摊', 'world/?visit=fortune-stall'],
     shop: ['巷尾杂货铺', '街坊铺子', 'world/?visit=variety-shop'],
-    room: ['潘潘小屋', '二楼', 'world/?visit=home'],
+    home: ['潘潘小屋', '二楼', 'world/?visit=home'],
     noodle: ['巷口面馆', '面馆放映角', 'world/?visit=noodle'],
-    stall: ['和摊主聊两句', '二手漫画摊', 'world/?visit=stall'],
-    follow: ['去找潘潘', '城中村', 'world/?visit=follow'],
+    books: ['二手漫画摊', '路口', 'world/?visit=stall'],
+    follow: ['跟着潘潘', '城中村', 'world/?visit=follow'],
     games: ['深圳浮生记', '游戏角 · 单机版', 'games/hustle/'],
     model: ['潘潘达 3D 角色', '小屋相册', 'models/'],
   };
@@ -39,7 +39,8 @@
   const stack = [];
   let focusFrom = null;
   let playerPosition = PanpanStreet.rest;
-  let journey = false;
+  let scheduledGate;
+  let walkingAnimation;
   let currentDay = -1;
   let visited = new Set();
 
@@ -58,22 +59,15 @@
   const { books, films, notes } = PanpanCatalog;
   const visitProgress = () => `今日足迹 ${visited.size} / ${places.length}`;
   const catalogs = {
-    books: (id) => ['二手漫画摊', '漫画', grid(books.map((item) =>
-      tile(item.cover, item.title, item.description, 'book', item.id))) +
-      (id === 'books' ? `<div class="collection-action">${button('和摊主聊聊', 'play', 'stall')}</div>` : '')],
+    books: () => ['二手漫画摊', '漫画', grid(books.map((item) =>
+      tile(item.cover, item.title, item.description, 'book', item.id)))],
     films: () => ['面馆放映角', '短动画', grid(films.map((item) =>
-      tile(item.cover, item.title, '12 秒', 'film', item.id))) +
-      `<div class="collection-action">${button('到面馆坐坐', 'play', 'noodle')}</div>`],
+      tile(item.cover, item.title, '12 秒', 'film', item.id)))],
     notes: () => ['生活手记', '潘潘小屋', grid(notes.map((item) =>
       tile(item.cover, item.title, '', 'note', item.id)))],
-    home: () => ['潘潘小屋', '城中村 · 二楼', grid([
-      tile(asset('room-bathroom-passage.webp'), '走进小屋', '', 'play', 'room'),
-      tile(asset('zaima/note.webp'), '生活手记', '', 'notes'),
-      tile(asset('panpan-2d/portrait.webp'), '3D 角色相册', '', 'play', 'model'),
-    ])],
     places: () => ['地点', '老街巷口', `<p class="place-progress" id="place-progress">${visitProgress()}</p>
       <div class="place-list">${places.map((item) => `
-        <button type="button" class="place-row" data-travel="${item.id}"><img src="${featureIcon(item.id)}" width="44" height="44" alt="" loading="lazy">
+        <button type="button" class="place-row" data-travel="${item.id}"><img src="${placeIcon(item)}" width="44" height="44" alt="" loading="lazy">
         <span><strong>${escape(item.name)}</strong><small>${escape(item.tip)}</small></span>
         <small class="place-visited"${visited.has(item.id) ? '' : ' hidden'}>已到访</small>${icon('arrow')}</button>
       `).join('')}
@@ -123,10 +117,13 @@
     if (view === 'play') {
       const [title, location, src] = playables[id];
       const url = new URL(src, document.baseURI);
-      if (url.pathname.endsWith('/world/')) url.searchParams.set('embed', '1');
+      if (url.pathname.endsWith('/world/')) {
+        url.searchParams.set('embed', '1');
+        url.searchParams.set('v', '20261130-scenes');
+      }
       content = [title, location, `<iframe class="game-frame" title="${escape(title)}" src="${escape(url.href)}" allow="camera; fullscreen; autoplay"></iframe>`];
     } else if (view === 'clock') content = clockPanel();
-    else if (view in catalogs) content = catalogs[view](id);
+    else if (view in catalogs) content = catalogs[view]();
     else content = reader(view, id);
 
     const [title, location, html] = content;
@@ -168,8 +165,10 @@
 
   function loadVisits(day) {
     currentDay = day;
-    try { visited = new Set(JSON.parse(localStorage.getItem(visitKey())) || []); }
-    catch { visited = new Set(); }
+    try {
+      const saved = JSON.parse(localStorage.getItem(visitKey())) || [];
+      visited = new Set(saved.map((id) => id === 'films' ? 'noodle' : id).filter((id) => placeById[id]));
+    } catch { visited = new Set(); }
   }
 
   function registerVisit(id) {
@@ -195,6 +194,7 @@
     $('weather').textContent = state.weatherName;
     const status = $('panpan-status');
     if (status) status.textContent = state.label;
+    movePanpan(state.place);
     art.style.setProperty('--light', String(1 - (state.darkness || 0) * .35));
     art.style.setProperty('--saturation', String(1 - (state.rain || 0) * .22));
     if (currentDay !== state.day) {
@@ -218,42 +218,54 @@
     player.style.top = `${position[1]}%`;
   }
 
-  async function travel(id) {
-    if (journey) return;
+  function travel(id) {
     const place = placeById[id];
     if (drawer.open) closeDrawer();
-    journey = true;
     const marker = $('map-pins').querySelector(`[data-travel="${id}"]`);
-    marker.setAttribute('aria-busy', 'true');
-    const route = PanpanStreet.route(playerPosition, place.gate);
     if (compact.matches) panTo(place.x);
-    if (route.length > 1 && !motion.matches) {
-      $('map-status').textContent = `正走向${place.name}…`;
-      player.classList.add('walking');
-      const animation = player.animate(route.map(([x, y]) => ({ left: `${x}%`, top: `${y}%` })), {
-        duration: Math.min(1050, 390 + route.length * 52), easing: 'ease-in-out'
-      });
-      await animation.finished;
-      player.classList.remove('walking');
-    }
-    playerPosition = route.at(-1) || playerPosition;
-    placePlayer(playerPosition);
-    $('map-status').textContent = '';
-    marker.removeAttribute('aria-busy');
     registerVisit(id);
     marker.focus({ preventScroll: true });
     openView(place.view, id);
-    journey = false;
   }
 
-  $('map-pins').innerHTML = places.map(({ id, x, y, name }) => `
-    <button class="pin" type="button" data-travel="${id}" style="--x:${x}%;--y:${y}%;" aria-label="${name}">
-      <span class="pin-symbol"><img src="${featureIcon(id)}" width="38" height="38" alt="" loading="lazy"></span><span class="pin-label" aria-hidden="true">${name}</span>
+  function movePanpan(scene) {
+    const gate = scene === 'bathroom' ? 'home' : scene;
+    if (gate === scheduledGate) return;
+    const previous = scheduledGate;
+    scheduledGate = gate;
+    if (!previous) return;
+    const route = PanpanStreet.route(playerPosition, gate);
+    if (route.length < 2) return;
+
+    walkingAnimation?.cancel();
+    playerPosition = route.at(-1);
+    placePlayer(playerPosition);
+    if (motion.matches) {
+      player.classList.remove('walking');
+      $('map-status').textContent = '';
+      return;
+    }
+
+    const place = places.find((item) => item.gate === gate);
+    $('map-status').textContent = place ? `潘潘正走向${place.name}…` : '';
+    player.classList.add('walking');
+    walkingAnimation = player.animate(route.map(([x, y]) => ({ left: `${x}%`, top: `${y}%` })), {
+      duration: Math.min(3800, 1200 + route.length * 150), easing: 'ease-in-out'
+    });
+    walkingAnimation.onfinish = () => {
+      player.classList.remove('walking');
+      $('map-status').textContent = '';
+    };
+  }
+
+  $('map-pins').innerHTML = places.map((item) => `
+    <button class="pin" type="button" data-travel="${item.id}" style="--x:${item.x}%;--y:${item.y}%;" aria-label="${item.name}">
+      <span class="pin-symbol"><img src="${placeIcon(item)}" width="38" height="38" alt="" loading="lazy"></span><span class="pin-label" aria-hidden="true">${item.name}</span>
     </button>`).join('');
 
   document.addEventListener('click', (event) => {
     const target = event.target.closest('button');
-    if (!target || journey) return;
+    if (!target) return;
     if (target.dataset.travel) return void travel(target.dataset.travel);
     if (target.dataset.open === 'map') return panTo(46.5);
     if (target.dataset.open) return openView(target.dataset.open, target.dataset.target);
@@ -268,6 +280,12 @@
   });
 
   $('drawer-back').addEventListener('click', back);
+  window.addEventListener('message', (event) => {
+    if (event.origin !== location.origin || event.source !== drawerBody.querySelector('iframe')?.contentWindow) return;
+    if (event.data === 'panpan:scene:notes') openView('notes');
+    if (event.data === 'panpan:scene:films') openView('films');
+    if (event.data === 'panpan:scene:model') openView('play', 'model');
+  });
   $('drawer-close').addEventListener('click', closeDrawer);
   drawer.addEventListener('cancel', (event) => { event.preventDefault(); back(); });
   drawer.addEventListener('click', (event) => { if (event.target === drawer) closeDrawer(); });

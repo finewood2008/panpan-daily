@@ -13,7 +13,7 @@ else if (!worldQuery.has('visit') && !worldQuery.has('preview') && window.top ==
 }
 </script>
 <link rel="stylesheet" href="game.css">
-<link rel="stylesheet" href="../embed.css">
+<link rel="stylesheet" href="../embed.css?v=20261130-scenes">
 <link rel="stylesheet" href="comic-stall.css">
 <link rel="stylesheet" href="fortune-stall.css">
 <link rel="stylesheet" href="variety-shop.css">
@@ -122,6 +122,21 @@ else if (!worldQuery.has('visit') && !worldQuery.has('preview') && window.top ==
         <button id="bathroom-door" class="replay-entry" type="button" hidden>卫生间</button>
         <button id="bathroom-back" class="replay-entry" type="button" hidden>回小屋</button>
     </header>
+    <nav class="scene-library" data-scene-library="home" aria-label="小屋藏品">
+        <a href="../notes/" data-scene-link="notes"><img src="../assets/ui-icons/notes.webp" width="22" height="22" alt="">手记合集</a>
+        <a href="../models/" data-scene-link="model"><img src="../assets/panpan-2d/portrait.webp" width="22" height="22" alt="">3D 相册</a>
+    </nav>
+    <nav class="scene-library" data-scene-library="noodle" aria-label="面馆活动">
+        <a href="../watch/" data-scene-link="films"><img src="../assets/ui-icons/films.webp" width="22" height="22" alt="">放映角</a>
+    </nav>
+    <script>
+    document.getElementById('stage').addEventListener('click', (event) => {
+        const link = event.target.closest('[data-scene-link]');
+        if (!link || window.parent === window || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        window.parent.postMessage('panpan:scene:' + link.dataset.sceneLink, location.origin);
+    });
+    </script>
     <p class="thought-bubble" id="thought-bubble" role="status" hidden></p>
     <section class="fortune-speech" id="fortune-speech" aria-label="潘潘的对白" tabindex="-1" hidden></section>
     <article class="note" id="note" hidden>
