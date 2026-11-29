@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#191f22">
 <title>潘潘的小日子</title>
+<script>
+const worldQuery = new URLSearchParams(location.search);
+if (worldQuery.has('embed')) document.documentElement.classList.add('panpan-embedded');
+else if (!worldQuery.has('visit') && !worldQuery.has('preview') && window.top === window.self) {
+    location.replace(new URL('../' + location.hash, location.href));
+}
+</script>
 <link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="../embed.css">
 <link rel="stylesheet" href="comic-stall.css">
 <link rel="stylesheet" href="fortune-stall.css">
 <link rel="stylesheet" href="variety-shop.css">
@@ -22,7 +30,8 @@
 <script src="fortune-stall.js" defer></script>
 <script src="stall-photo.js" defer></script>
 <script src="variety-shop.js" defer></script>
-<script src="game.js" defer></script>
+<script src="game.js?v=20261130-h5" defer></script>
+<link rel="canonical" href="https://finewood2008.github.io/panpan-daily/world/">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">

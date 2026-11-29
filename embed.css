@@ -1,0 +1,10 @@
+.panpan-embedded .masthead,
+.panpan-embedded .edition-nav,
+.panpan-embedded .story-bar,
+.panpan-embedded .story-topbar { display: none; }
+.panpan-embedded .game { width: calc(100% - 20px); padding-top: 10px; }
+.panpan-embedded .game .stage { height: clamp(330px, 70svh, 730px); }
+@media (max-width: 760px) {
+  .panpan-embedded .game { width: calc(100% - 14px); padding-top: 7px; }
+  .panpan-embedded .game .stage { height: clamp(325px, 60svh, 640px); }
+}

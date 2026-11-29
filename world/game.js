@@ -1157,6 +1157,10 @@
     if(query.get('visit')==='fortune-stall') go('fortune');
     else if(query.get('visit')==='photo-studio') go('secondhand');
     else if(query.get('visit')==='variety-shop') go('pack');
+    else if(query.get('visit')==='home') go('home');
+    else if(query.get('visit')==='noodle') go('noodle');
+    else if(query.get('visit')==='stall') go('stall');
+    else if(query.get('visit')==='follow') followSchedule();
     else if(initialActivity) go(initialActivity.place,{action:initialActivity});
     new ResizeObserver(updateLayout).observe(stage);
     setInterval(()=>{

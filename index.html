@@ -1,75 +1,370 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f0e2d0">
-<meta name="description" content="深圳城中村里，潘潘的四格漫画、短动画和生活手记。">
-<meta property="og:title" content="潘潘的小日子">
-<meta property="og:description" content="深圳城中村里，潘潘的四格漫画、短动画和生活手记。">
-<meta property="og:image" content="https://finewood2008.github.io/panpan-daily/assets/rang-lu/panel-3.webp">
-<title>潘潘的小日子</title>
-<link rel="stylesheet" href="/panpan-daily/story.css">
-<link rel="stylesheet" href="/panpan-daily/comic.css?v=reader">
-<link rel="stylesheet" href="/panpan-daily/edition.css?v=reader">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>潘潘达小世界</title>
+  <style>
+    /* ─── tokens ─────────────────────────────────────────────────────────
+       Six variables. Bind them to the active DESIGN.md and stop.
+       Do not introduce raw hex anywhere else in this file. */
+    :root {
+      --bg:      #181f22;   /* page background — never #fff */
+      --surface: #252d2e;   /* cards, modals, raised areas */
+      --fg:      #fff1d9;   /* primary text — never #000 */
+      --muted:   #c3bdaf;   /* secondary text, captions */
+      --border:  #454c49;   /* hairlines, dividers */
+      --accent:  #e9b66f;   /* one accent — used at most 2× per screen */
+
+      /* derived — do not change */
+      --accent-soft: color-mix(in oklch, var(--accent) 14%, transparent);
+      --fg-soft:     color-mix(in oklch, var(--fg) 6%, transparent);
+
+      /* type — display = serif (default), body = sans, mono for numerics */
+      --font-display: 'Songti SC', 'Noto Serif CJK SC', 'STSong', Georgia, serif;
+      --font-body:    -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --font-mono:    ui-monospace, 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+
+      /* scale — clamp() so it works at 1280, 1440, 1920 without media queries */
+      --fs-h1: clamp(44px, 6vw, 76px);
+      --fs-h2: clamp(32px, 4vw, 48px);
+      --fs-h3: 22px;
+      --fs-lead: 19px;
+      --fs-body: 16px;
+      --fs-meta: 13px;
+
+      /* spacing — 8-point grid */
+      --gap-xs: 8px;
+      --gap-sm: 12px;
+      --gap-md: 20px;
+      --gap-lg: 32px;
+      --gap-xl: 56px;
+      --gap-2xl: 96px;
+      --container: 1120px;
+      --gutter: 32px;
+
+      --radius: 10px;
+      --radius-lg: 16px;
+    }
+
+    /* ─── reset & base ──────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: var(--fs-body);
+      line-height: 1.55;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+    img, svg { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; cursor: pointer; }
+    p { text-wrap: pretty; }
+    h1, h2, h3, h4 { text-wrap: balance; }
+
+    /* ─── layout primitives ─────────────────────────────────────────── */
+    .container {
+      max-width: var(--container);
+      margin-inline: auto;
+      padding-inline: var(--gutter);
+    }
+    .section {
+      padding-block: clamp(48px, 8vw, var(--gap-2xl));
+    }
+    .section + .section { border-top: 1px solid var(--border); }
+    .stack { display: flex; flex-direction: column; }
+    .stack > * + * { margin-top: var(--gap-md); }
+    .row { display: flex; align-items: center; gap: var(--gap-md); }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-md); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--gap-lg); }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap-lg); }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap-md); }
+    .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: var(--gap-xl); align-items: start; }
+    .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: var(--gap-xl); align-items: start; }
+    @media (max-width: 920px) {
+      .grid-2, .grid-3, .grid-4, .grid-2-1, .grid-1-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ─── type ──────────────────────────────────────────────────────── */
+    .h1, h1 { font-family: var(--font-display); font-size: var(--fs-h1); line-height: 1.04; letter-spacing: -0.02em; margin: 0; }
+    .h2, h2 { font-family: var(--font-display); font-size: var(--fs-h2); line-height: 1.1; letter-spacing: -0.015em; margin: 0; }
+    .h3, h3 { font-size: var(--fs-h3); font-weight: 600; line-height: 1.3; letter-spacing: -0.005em; margin: 0; }
+    .lead   { font-size: var(--fs-lead); line-height: 1.55; color: var(--muted); max-width: 60ch; margin: 0; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 var(--gap-md);
+    }
+    .meta { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--muted); }
+    .num  { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* ─── chrome: nav + footer ──────────────────────────────────────── */
+    .topnav {
+      position: sticky; top: 0; z-index: 10;
+      background: color-mix(in oklch, var(--bg) 92%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topnav-inner { display: flex; align-items: center; justify-content: space-between; padding-block: 14px; }
+    .topnav .logo { font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+    .topnav nav { display: flex; gap: var(--gap-lg); }
+    .topnav nav a { font-size: 14px; color: var(--muted); }
+    .topnav nav a:hover { color: var(--fg); }
+    .pagefoot { padding-block: var(--gap-xl); color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); }
+    .pagefoot .row-between { flex-wrap: wrap; gap: var(--gap-md); }
+
+    /* ─── buttons ───────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 20px;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.005em;
+      transition: transform 0.05s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+    .btn-primary:hover { background: color-mix(in oklch, var(--accent) 88%, black); }
+    .btn-secondary { background: transparent; color: var(--fg); border-color: var(--border); }
+    .btn-secondary:hover { border-color: var(--fg); }
+    .btn-ghost { background: transparent; color: var(--fg); border-color: transparent; padding-inline: 8px; }
+    .btn-ghost:hover { color: var(--accent); }
+    .btn-arrow::after { content: '→'; transition: transform 0.15s ease; }
+    .btn-arrow:hover::after { transform: translateX(2px); }
+
+    /* ─── card / surface ────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+    }
+    .card-flat { background: transparent; border: 0; padding: 0; }
+    .card-rule { background: transparent; border: 0; border-top: 1px solid var(--fg); padding: 24px 0 0; border-radius: 0; }
+
+    /* ─── feature cell (icon + h3 + p) ──────────────────────────────── */
+    .feature .feature-mark {
+      width: 36px; height: 36px;
+      display: grid; place-items: center;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--accent);
+      margin-bottom: var(--gap-md);
+    }
+    .feature .feature-mark svg { width: 18px; height: 18px; }
+    .feature h3 { margin-bottom: 6px; }
+    .feature p  { margin: 0; color: var(--muted); font-size: 15px; }
+
+    /* ─── stat (big number + label) ─────────────────────────────────── */
+    .stat .stat-num {
+      font-family: var(--font-display);
+      font-size: clamp(56px, 8vw, 96px);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .stat .stat-label { color: var(--muted); font-size: 14px; margin-top: 8px; max-width: 24ch; }
+    .stat .stat-unit  { font-size: 0.5em; opacity: 0.7; margin-left: 2px; }
+
+    /* ─── quote / testimonial ───────────────────────────────────────── */
+    .quote {
+      font-family: var(--font-display);
+      font-size: clamp(24px, 2.6vw, 32px);
+      line-height: 1.32;
+      letter-spacing: -0.01em;
+      max-width: 28ch;
+    }
+    .quote-author { color: var(--muted); font-size: 14px; margin-top: var(--gap-md); }
+    .quote-mark   {
+      font-family: var(--font-display);
+      font-size: 140px; line-height: 0.7;
+      color: var(--accent); opacity: 0.18;
+      margin-bottom: -28px;
+    }
+
+    /* ─── pill / badge / tag ────────────────────────────────────────── */
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .tag {
+      display: inline-flex; align-items: center;
+      padding: 4px 10px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    /* ─── form field ────────────────────────────────────────────────── */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 13px; color: var(--muted); }
+    .input, .textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--fg);
+      font: inherit;
+      font-size: 15px;
+    }
+    .input:focus, .textarea:focus {
+      outline: 2px solid var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .textarea { min-height: 96px; resize: vertical; line-height: 1.55; }
+
+    /* ─── table (data-style, no chrome) ─────────────────────────────── */
+    .ds-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .ds-table th, .ds-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+    .ds-table th { color: var(--muted); font-weight: 500; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .ds-table tbody tr:hover { background: var(--fg-soft); }
+    .ds-table .num-col { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+
+    /* ─── image placeholder (DS-tinted block, never broken <img>) ──── */
+    .ph-img {
+      background:
+        linear-gradient(135deg, var(--accent-soft), var(--fg-soft)),
+        var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      aspect-ratio: 16 / 10;
+      display: grid; place-items: center;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+    .ph-img.square    { aspect-ratio: 1 / 1; }
+    .ph-img.portrait  { aspect-ratio: 3 / 4; }
+    .ph-img.wide      { aspect-ratio: 16 / 9; }
+
+    /* ─── divider ───────────────────────────────────────────────────── */
+    .rule  { border: 0; border-top: 1px solid var(--border); margin: 0; }
+    .rule-strong { border: 0; border-top: 1px solid var(--fg); margin: 0; }
+
+    /* ─── hero variants used by layouts.md ──────────────────────────── */
+    .hero          { padding-block: clamp(80px, 12vw, 160px); }
+    .hero-center   { text-align: center; max-width: 32ch; margin-inline: auto; }
+    .hero h1       { margin-bottom: var(--gap-md); }
+    .hero .lead    { margin-bottom: var(--gap-lg); }
+    .hero-cta      { display: inline-flex; gap: var(--gap-sm); flex-wrap: wrap; }
+    .hero-center .hero-cta { justify-content: center; }
+    .hero-split    { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap-2xl); align-items: center; }
+    @media (max-width: 920px) { .hero-split { grid-template-columns: 1fr; } }
+
+    /* ─── log row (newsletter, blog list, changelog) ────────────────── */
+    .log-row { display: grid; grid-template-columns: 120px 1fr 100px; gap: var(--gap-lg); padding: 22px 0; border-top: 1px solid var(--border); align-items: baseline; }
+    .log-row .meta { color: var(--muted); }
+    .log-row h3 { font-size: 19px; }
+    .log-row .pull { text-align: right; }
+  </style>
+  <meta name="theme-color" content="#181f22">
+  <link rel="icon" href="assets/panpan-2d/portrait.webp" type="image/webp">
+  <link rel="stylesheet" href="play.css">
 </head>
 <body>
-<header class="edition-nav">
- <div class="edition-nav-inner">
-  <a class="story-brand" href="/panpan-daily/"><img src="/panpan-daily/assets/panpan-2d/portrait.webp" width="33" height="33" alt="">潘潘的小日子</a>
-  <nav aria-label="站点导航"><a href="/panpan-daily/comics/">漫画</a><a href="/panpan-daily/watch/">动画</a><a href="/panpan-daily/world/">巷子</a></nav>
- </div>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14m6-12v14"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6v14m0-14C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 0v18m3-13h5m-5 4h5m-5 4h3"/></symbol>
+  <symbol id="i-game" viewBox="0 0 24 24"><path d="M7 7h10a4 4 0 0 1 4 3.1l1 4.8a2.5 2.5 0 0 1-4.2 2.1L15 14H9l-2.8 3a2.5 2.5 0 0 1-4.2-2.1l1-4.8A4 4 0 0 1 7 7Zm0 3v4m-2-2h4m7-1h.01m3 2h.01"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-7 9 7m-16-1v10h14V10M10 20v-5h4v5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4a1 1 0 0 1 1 1v11H3V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-oracle" viewBox="0 0 24 24"><path d="M7 10h10l-2 11H9L7 10Zm3 0-2-6m4 6V3m2 7 3-6"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 8 6 4h12l2 4m-16 0v3a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0V8H4Zm2 5v7h12v-7m-8 7v-4h4v4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4-8 11-8 11S4 14 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+</svg>
+<header class="topnav" data-od-id="topnav">
+  <div class="container topnav-inner">
+    <div class="brand">
+      <img src="assets/panpan-2d/portrait.webp" width="46" height="46" alt="">
+      <div><h1>潘潘达小世界</h1><span>深圳 · 城中村</span></div>
+    </div>
+  </div>
 </header>
-<main class="edition">
- <header class="edition-heading">
-  <h1>潘潘的漫画</h1><a class="edition-more" href="/panpan-daily/comics/">全部漫画 <span aria-hidden="true">↗</span></a>
- </header>
- <section class="feature-grid" aria-label="精选漫画">
-  <a class="feature" href="/panpan-daily/e/rang-lu/">
-   <img src="/panpan-daily/assets/rang-lu/panel-3.webp" width="768" height="512" alt="" fetchpriority="high">
-   <div class="feature-copy"><div><p class="feature-place">深圳 · 城中村</p><h2>让路</h2><p>潘潘和一只猫，都想先让对方过去。</p></div><span class="feature-read">读漫画 <span aria-hidden="true">→</span></span></div>
-  </a>
-  <div class="feature-side"><a class="feature-small" href="/panpan-daily/e/tuo-xie/">
-  <img width="420" height="280" src="/panpan-daily/assets/tuo-xie/cover.webp" alt="">
-  <div><h3>拖鞋</h3><p>地板很凉，潘潘只找到一只拖鞋。</p></div>
- </a><a class="feature-small" href="/panpan-daily/e/di/">
-  <img width="420" height="280" src="/panpan-daily/assets/di/cover.webp" alt="">
-  <div><h3>嘀</h3><p>打包点今天的第一箱，扫码枪没出声。</p></div>
- </a></div>
- </section>
- <section class="edition-section" aria-labelledby="home-animations">
-  <header class="edition-section-heading"><h2 id="home-animations">短动画</h2><a class="edition-more" href="/panpan-daily/watch/">全部动画 <span aria-hidden="true">↗</span></a></header>
-  <div class="edition-cards"><a class="edition-card" href="/panpan-daily/watch/#rang-lu">
-  <span class="edition-card-art"><img width="420" height="280" src="/panpan-daily/assets/rang-lu/cover.webp" alt="" loading="lazy"><span class="edition-duration">▶ 0:12</span></span>
-  <span class="edition-card-copy">让路</span>
- </a><a class="edition-card" href="/panpan-daily/watch/#tuo-xie">
-  <span class="edition-card-art"><img width="420" height="280" src="/panpan-daily/assets/tuo-xie/cover.webp" alt="" loading="lazy"><span class="edition-duration">▶ 0:12</span></span>
-  <span class="edition-card-copy">拖鞋</span>
- </a><a class="edition-card" href="/panpan-daily/watch/#zaima">
-  <span class="edition-card-art"><img width="420" height="280" src="/panpan-daily/assets/zaima/cover.webp" alt="" loading="lazy"><span class="edition-duration">▶ 0:12</span></span>
-  <span class="edition-card-copy">在吗？</span>
- </a></div>
- </section>
- <section class="edition-section" aria-labelledby="home-notes">
-  <header class="edition-section-heading"><h2 id="home-notes">生活手记</h2><a class="edition-more" href="/panpan-daily/notes/">全部手记 <span aria-hidden="true">↗</span></a></header>
-  <div class="home-links-grid"><a class="home-feature-link" href="/panpan-daily/n/rang-lu/">
-  <img width="420" height="280" src="/panpan-daily/assets/rang-lu/cover.webp" alt="" loading="lazy">
-  <div><small>巷子 · 《让路》之后</small><h3>那块太阳</h3><p>第二天下午四点，潘潘又路过那条窄巷。</p></div>
- </a><a class="home-feature-link" href="/panpan-daily/n/zhi-jin/">
-  <img width="420" height="280" src="/panpan-daily/assets/zhi-jin/cover.webp" alt="" loading="lazy">
-  <div><small>小面馆 · 《纸巾》之后</small><h3>多出来的一张</h3><p>第二天，小碟里的纸叠得更齐了。</p></div>
- </a></div>
- </section>
- <section class="edition-section home-links-grid" aria-label="手记和巷子">
-  <a class="home-feature-link" href="/panpan-daily/n/zaima/">
-   <img src="/panpan-daily/assets/zaima/note.webp" width="768" height="512" loading="lazy" alt="">
-   <div><small>生活手记</small><h3>他回了个问号</h3><p>《在吗？》的第二天。</p></div>
-  </a>
-  <a class="home-feature-link" href="/panpan-daily/world/">
-   <img src="/panpan-daily/assets/neighborhood-guide.webp" width="640" height="400" loading="lazy" alt="">
-   <div><small>深圳 · 城中村</small><h3>去巷子看看</h3><p>逛漫画摊、杂货铺，或到榕树旁和潘潘拍张大头贴。</p></div>
-  </a>
- </section>
+<main class="container game-shell" id="content">
+  <section class="scene" id="scene" data-od-id="street" aria-label="城中村地图">
+    <div class="scene-viewport" id="scene-viewport" tabindex="0" aria-label="左右滑动街景，选择地点">
+      <div class="map-art" id="map-art">
+        <img class="street-art" src="assets/map-h5.webp" alt="深圳城中村全景" width="2432" height="941" fetchpriority="high" draggable="false">
+        <div class="map-pins" id="map-pins"></div>
+        <button class="map-player" id="map-player" type="button" data-open="panpan" aria-label="看看潘潘现在在做什么" aria-haspopup="dialog"><img src="assets/panpan.webp" alt="" draggable="false"></button>
+      </div>
+    </div>
+    <div class="scene-tools">
+      <button class="place-button" type="button" data-open="places" aria-haspopup="dialog">
+        <img src="assets/ui-icons/map.webp" width="25" height="25" alt=""><span>地点</span>
+      </button>
+      <button class="time-button" type="button" data-open="clock" aria-label="时间、天气和日程" aria-haspopup="dialog">
+        <strong id="clock" class="num">17:20</strong><small id="weather"></small>
+      </button>
+    </div>
+    <div class="pan-controls" aria-label="移动街景视角">
+      <button class="scene-control" type="button" data-pan="-1" aria-label="看左边"><svg class="icon" aria-hidden="true"><use href="#i-left"></use></svg></button>
+      <button class="scene-control" type="button" data-pan="1" aria-label="看右边"><svg class="icon" aria-hidden="true"><use href="#i-right"></use></svg></button>
+    </div>
+    <p class="map-status" id="map-status" aria-live="polite"></p>
+  </section>
+  <nav class="dock" id="dock" aria-label="小世界菜单">
+    <button class="dock-button" type="button" data-open="map" aria-current="page">
+      <img class="dock-icon" src="assets/ui-icons/map.webp" width="48" height="48" alt=""><span>巷子</span>
+    </button>
+    <button class="dock-button" type="button" data-open="books" aria-haspopup="dialog">
+      <img class="dock-icon" src="assets/ui-icons/books.webp" width="48" height="48" alt=""><span>漫画摊</span>
+    </button>
+    <button class="dock-button" type="button" data-open="play" data-target="games" aria-haspopup="dialog">
+      <img class="dock-icon" src="assets/ui-icons/games.webp" width="48" height="48" alt=""><span>游戏角</span>
+    </button>
+  </nav>
 </main>
+<dialog class="drawer" id="drawer" aria-labelledby="drawer-title">
+  <div class="drawer-layout">
+    <header class="drawer-header">
+      <button class="scene-control" type="button" id="drawer-back" aria-label="返回"><svg class="icon" aria-hidden="true"><use href="#i-left"></use></svg></button>
+      <div><small id="drawer-location"></small><h2 id="drawer-title"></h2></div>
+      <button class="scene-control" type="button" id="drawer-close" aria-label="回到巷子"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+    </header>
+    <div class="drawer-body" id="drawer-body"></div>
+  </div>
+</dialog>
+<script>
+try {
+  if (!localStorage.getItem('panpan.world-clock-start')) {
+    localStorage.setItem('panpan.world-clock-start', JSON.stringify({ at: Date.now(), minute: 1040, speed: 1 }));
+  }
+} catch {}
+</script>
+<script src="world/world-time.js" defer></script>
+<script src="world/street-layout.js" defer></script>
+<script src="world/world.js" defer></script>
+<script src="catalog.js" defer></script>
+<script src="play.js" defer></script>
 </body>
 </html>
