@@ -231,17 +231,43 @@ const PanpanActor = (() => {
             onThought?.(next);
         }
 
+        const readySheets=new Set();
+        const loadingSheets=new Set();
         let sheet;
+        let pendingFrame;
+
+        function loadSheet(url){
+            loadingSheets.add(url);
+            const image=new Image();
+            image.src=url;
+            image.decode().then(()=>{
+                loadingSheets.delete(url);
+                readySheets.add(url);
+                if(!actor.hidden&&pendingFrame?.url===url) paint(...pendingFrame.args);
+            },()=>{
+                // Keep the current frame and try again when another action requests this sheet.
+                loadingSheets.delete(url);
+            });
+        }
+
         function paint(name, frame, lean, flip=false, gameTime=0, lift=0) {
             const changed=name!==sheet;
+            const {url,rows}=sheets[name];
+            if(changed&&!readySheets.has(url)){
+                // Leave the last drawn frame in place until the next sheet can be painted.
+                const alreadyRequested=pendingFrame?.url===url;
+                pendingFrame={url,args:[name,frame,lean,flip,gameTime,lift]};
+                if(!alreadyRequested&&!loadingSheets.has(url)) loadSheet(url);
+                return;
+            }
+            pendingFrame=undefined;
             if(changed){
-                const {url,rows}=sheets[name];
                 actor.style.backgroundImage=`url("${url}")`;
                 actor.style.backgroundSize=`600% ${rows*100}%`;
                 sheet=name;
             }
             if(changed||frame!==lastFrame){
-                actor.style.backgroundPosition = `${frame%6*20}% ${Math.floor(frame/6)*100/(sheets[name].rows-1)}%`;
+                actor.style.backgroundPosition = `${frame%6*20}% ${Math.floor(frame/6)*100/(rows-1)}%`;
                 lastFrame = frame;
             }
             const angle = lean.toFixed(3);
@@ -374,6 +400,7 @@ const PanpanActor = (() => {
             onTableProp?.('mainparcel',!singleParcel.has(pose)&&pose!=='parcel-pile');
             onTableProp?.('stamp',pose!=='backward-stamp');
             if(pose==='sleep'){
+                pendingFrame=undefined;
                 actor.hidden=true;
                 onGameFrame?.(null);
                 onBedFrame(true);
@@ -1527,6 +1554,7 @@ const PanpanActor = (() => {
             entrance=undefined;
             request=0;
             actor.hidden=!holdAtEnd;
+            if(!holdAtEnd) pendingFrame=undefined;
             done();
         }
 
@@ -2359,6 +2387,7 @@ const PanpanActor = (() => {
                 speak(undefined);
                 start = undefined;
                 pausedAt = undefined;
+                pendingFrame=undefined;
                 actor.hidden = !pose;
                 if(!pose){
                     entrance=undefined;

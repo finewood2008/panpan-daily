@@ -87,7 +87,7 @@ const PanpanShop=(()=>{
             const back=document.querySelector('.shop-top a');
             const url=new URL(back.href);
             url.searchParams.set('shell','1');
-            url.searchParams.set('v','20261130-walk');
+            url.searchParams.set('v','20261130-actor');
             back.href=url.href;
         }
         const grid=document.getElementById('goods-grid');
