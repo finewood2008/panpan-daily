@@ -50,6 +50,8 @@ const PanpanActor = (() => {
     const mix = (a,b,t) => a+(b-a)*t;
     const smooth = t => t*t*(3-2*t);
     const walkRamp=.12;
+    // Match the window transition's final drawing to the height of each seated pose or prop handoff.
+    const windowSeatScale={'seated-window':1.05,'seated-tea':1.07,'seated-ledger':1.06,'seated-read':1.10};
     const bathroomDoorSwingTime=.48;
     const bathroomDoorStops=PanpanGame.scenes.bathroom.approach;
 
@@ -237,6 +239,7 @@ const PanpanActor = (() => {
         let pendingFrame;
 
         function loadSheet(url){
+            if(readySheets.has(url)||loadingSheets.has(url)) return;
             loadingSheets.add(url);
             const image=new Image();
             image.src=url;
@@ -257,7 +260,7 @@ const PanpanActor = (() => {
                 // Leave the last drawn frame in place until the next sheet can be painted.
                 const alreadyRequested=pendingFrame?.url===url;
                 pendingFrame={url,args:[name,frame,lean,flip,gameTime,lift]};
-                if(!alreadyRequested&&!loadingSheets.has(url)) loadSheet(url);
+                if(!alreadyRequested) loadSheet(url);
                 return;
             }
             pendingFrame=undefined;
@@ -337,6 +340,42 @@ const PanpanActor = (() => {
             }
             return (currentPhase==='walk'||currentPhase==='exit')&&flip!==targetFlip?
                 {flip,frame:0,towardSame:false,duration:.55}:undefined;
+        }
+
+        function seatMotion(from,to,activity,phase,withBowl=false){
+            const name=withBowl?'noodle-rise-carry':activity==='seated-noodle'?'noodle-sit':'window-sit';
+            const last=name==='noodle-sit'?2:3;
+            const rising=phase==='rise';
+            const url=sheets[name].url;
+            if(enabled&&!reducedMotion.matches) loadSheet(url);
+            return {from,to,phase,name,last,url,reverse:rising!==withBowl,duration:rising?.64:.72,
+                seatedScale:windowSeatScale[activity]??1};
+        }
+
+        function playSeatMotion(motion,elapsed){
+            if(elapsed>=motion.duration) return false;
+            // Keep the feet in place briefly if this is the first time this transition is used.
+            if(loadingSheets.has(motion.url)){
+                motion.waitUntil??=performance.now()+700;
+                if(performance.now()<motion.waitUntil){
+                    position(...motion.from,motion.phase);
+                    if(start!==undefined) start+=elapsed;
+                    return true;
+                }
+            }
+            const progress=smooth(elapsed/motion.duration);
+            const at=motion.from.map((value,index)=>mix(value,motion.to[index],progress));
+            at[2]*=mix(1,motion.seatedScale,motion.phase==='sit'?progress:1-progress);
+            const frame=Math.round((motion.reverse?1-progress:progress)*motion.last);
+            position(...at,motion.phase);
+            paint(motion.name,frame,0);
+            return true;
+        }
+
+        function turnAfterRising(activity,targetFlip){
+            const flip=activity==='seated-noodle';
+            const towardSame=flip===targetFlip;
+            return {flip,frame:3,towardSame,duration:towardSame?.28:.46};
         }
 
         function position(x,y,height,phase,doorOpening) {
@@ -1021,7 +1060,11 @@ const PanpanActor = (() => {
                 arrive();
                 return false;
             }
-            const {path,cycles,duration,turnSteps,turnTime,fromHeight,onStreet,carryBowl}=entrance;
+            const {path,cycles,duration,turnSteps,turnTime,fromHeight,onStreet,carryBowl,rise,sit}=entrance;
+            if(rise){
+                if(playSeatMotion(rise,elapsed)) return true;
+                elapsed-=rise.duration;
+            }
             const startTurn=entrance.turnBeforeWalk;
             if(startTurn&&elapsed<startTurn.duration){
                 const [x,y,h]=path.sample(0);
@@ -1031,25 +1074,23 @@ const PanpanActor = (() => {
                 else paintTurn(Math.round(mix(startTurn.frame,10,progress)),startTurn.flip);
                 return true;
             }
-            const afterRise=elapsed-(startTurn?.duration??0);
-            const riseTurn=carryBowl ? .8 : 0;
-            if(riseTurn&&afterRise<riseTurn){
-                if(carryBowl){
-                    const [x,y,h]=path.sample(0);
-                    position(x,y,h??fromHeight,'turn');
-                    const progress=smooth(afterRise/riseTurn);
-                    const n=Math.min(3,Math.floor(progress*4));
-                    const frame=entrance.carryFromSeat?n:Math.max(1,n);
-                    actor.toggleAttribute('data-noodle-arrival',!entrance.carryFromSeat);
-                    if(!entrance.carryFromSeat){
-                        actor.style.setProperty('--noodle-arrival-scale',String(mix(1.08,1,progress)));
-                        actor.style.setProperty('--noodle-arrival-lower',`${5*(1-progress)}%`);
-                    }
-                    paint('noodle-turn',path.flip&&frame>1?Math.max(2,frame):frame,0,path.flip&&frame>1);
+            const afterTurn=elapsed-(startTurn?.duration??0);
+            const carryTurnTime=carryBowl ? .8 : 0;
+            if(carryTurnTime&&afterTurn<carryTurnTime){
+                const [x,y,h]=path.sample(0);
+                position(x,y,h??fromHeight,'turn');
+                const progress=smooth(afterTurn/carryTurnTime);
+                const n=Math.min(3,Math.floor(progress*4));
+                const frame=entrance.carryFromSeat?n:Math.max(1,n);
+                actor.toggleAttribute('data-noodle-arrival',!entrance.carryFromSeat);
+                if(!entrance.carryFromSeat){
+                    actor.style.setProperty('--noodle-arrival-scale',String(mix(1.08,1,progress)));
+                    actor.style.setProperty('--noodle-arrival-lower',`${5*(1-progress)}%`);
                 }
+                paint('noodle-turn',frame,0,path.flip&&frame>1);
                 return true;
             }
-            const elapsedWalk=afterRise-riseTurn-(entrance.streetPause??0);
+            const elapsedWalk=afterTurn-carryTurnTime-(entrance.streetPause??0);
             const door=entrance.bathroomDoor&&bathroomDoorFrame(elapsedWalk,entrance.bathroomDoor);
             const walkingTime=door?.walkingTime??elapsedWalk;
             if(onStreet&&entrance.streetTurn){
@@ -1124,6 +1165,10 @@ const PanpanActor = (() => {
                 return true;
             }
             let actionTime=after-turnTime;
+            if(sit){
+                if(playSeatMotion(sit,actionTime)) return true;
+                actionTime-=sit.duration;
+            }
             if(pose==='noodle-pickup'||pose==='noodle-putdown'){
                 return playStandingBowlTransfer(actionTime);
             }
@@ -2087,7 +2132,8 @@ const PanpanActor = (() => {
             const releaseProp=tableProps[pose]&&currentPhase==='activity'?{at:startAt,prop:propFor(pose,scene)}:undefined;
             const releaseMain=fromScene==='pack'&&singleParcel.has(pose)&&currentPhase==='activity'?startAt:undefined;
             if(fromScene==='home'&&pose==='tidy') onTableProp?.('rag',true);
-            const from=seat&&currentPhase==='activity'?seat.at:startAt;
+            const rise=seat&&currentPhase==='activity'?seatMotion(startAt,seat.at,pose,'rise'):undefined;
+            const from=rise?.to??startAt;
             const linkedDoor=typeof approach==='function';
             let target,corridor;
             if(linkedDoor){
@@ -2107,7 +2153,7 @@ const PanpanActor = (() => {
             const duration=cycles*.73+.17;
             const bathroomDoor=fromScene==='bathroom'?bathroomDoorTiming(path,duration,waypoints,true):undefined;
             const turnBeforeWalk=releaseMain?{flip:path.flip,frame:3,towardSame:true,duration:.22}:
-                planTurnBeforeWalk(path.flip);
+                rise?turnAfterRising(pose,path.flip):planTurnBeforeWalk(path.flip);
             if(wasAsleep) onBedFrame(false);
             pose='walk';
             scene=fromScene;
@@ -2119,7 +2165,7 @@ const PanpanActor = (() => {
             start=pausedAt=undefined;
             actor.hidden=false;
             actor.dataset.pose=pose;
-            entrance={path,cycles,duration,releaseProp,releaseMain,fromHeight:from[2],onExit:done,turnBeforeWalk,linkedDoor,bathroomDoor};
+            entrance={path,cycles,duration,releaseProp,releaseMain,rise,fromHeight:from[2],onExit:done,turnBeforeWalk,linkedDoor,bathroomDoor};
             stepIn(0);
             sync();
         }
@@ -2375,8 +2421,10 @@ const PanpanActor = (() => {
                         pose==='seated-noodle'&&(foodBits.has(next.pose)||next.pose==='noodle-putdown')||foodBits.has(pose)&&
                         (next.pose==='seated-noodle'||next.pose==='noodle-putdown'||foodBits.has(next.pose))));
                 const releaseProp=movingWithinScene&&wasSeated&&tableProps[pose]&&currentPhase==='activity'&&!carryBowl?{at:currentPosition,prop:propFor(pose,scene)}:undefined;
-                const from=leavingBed?bed.floor:movingWithinScene?(wasSeated&&!staySeated?seat.at:currentPosition):undefined;
+                const rise=movingWithinScene&&wasSeated&&!staySeated?seatMotion(currentPosition,seat.at,pose,'rise',carryBowl):undefined;
+                const from=leavingBed?bed.floor:movingWithinScene?(rise?.to??currentPosition):undefined;
                 if(wasAsleep) onBedFrame(false);
+                const poseBeforeSwitch=pose;
                 pose=next?.pose;
                 if(pose!=='sleep') onBedFrame(false);
                 scene=next?.scene;
@@ -2528,7 +2576,7 @@ const PanpanActor = (() => {
                 const sameGestureSpot=previousStationaryGesture&&stationaryGestures[scene]&&
                     (pose==='idle'||stationaryGestures[scene].has(pose))&&
                     from&&Math.abs(from[0]-target[0])<.01&&Math.abs(from[1]-target[1])<.01;
-                if(staySeated||sameGestureSpot||(!seat&&from?.every((value,index)=>value===target[index]))){
+                if(staySeated||sameGestureSpot||(!rise&&!seat&&from?.every((value,index)=>value===target[index]))){
                     arrive();
                     sync();
                     return;
@@ -2553,11 +2601,18 @@ const PanpanActor = (() => {
                 const facing=bits[pose]||['idle','exercise','sleep'].includes(pose)?'front':facesRight?'right':'left';
                 const turnSteps=pose==='gaming'?(path.flip?0:10):facing==='front'?5:(facing==='left')===path.flip?3:7;
                 const turnTime=pose==='gaming'?(turnSteps ? .65 : 0):turnSteps===7?.64:turnSteps===5?.51:.38;
-                const turnBeforeWalk=from?planTurnBeforeWalk(path.flip):undefined;
+                const turnBeforeWalk=rise&&!carryBowl?turnAfterRising(poseBeforeSwitch,path.flip):from?planTurnBeforeWalk(path.flip):undefined;
+                const sit=seat?seatMotion(target,anchor,pose,'sit',carryBowl):undefined;
+                if(sit&&enabled&&!reducedMotion.matches){
+                    loadSheet(sheets[pose].url);
+                    if(pose==='seated-noodle'&&scene==='noodle') loadSheet(sheets['noodle-rise-carry'].url);
+                    const prop=propFor(pose,scene);
+                    if(prop&&!carryBowl) loadSheet(sheets[prop.sheet].url);
+                }
                 const duration=cycles*.79+.20;
                 const bathroomDoor=scene==='bathroom'&&!from&&waypoints[0]===bathroomDoorStops[0]?
                     bathroomDoorTiming(path,duration,waypoints,false):undefined;
-                entrance={path,cycles,duration,turnSteps,turnTime,releaseProp,carryBowl,carryFromSeat:Boolean(carryBowl&&wasSeated),needParcel,onStreet,fromHeight:from?.[2]??target[2]*.92,
+                entrance={path,cycles,duration,turnSteps,turnTime,releaseProp,rise,sit,carryBowl,carryFromSeat:Boolean(carryBowl&&wasSeated),needParcel,onStreet,fromHeight:from?.[2]??target[2]*.92,
                     spoonJourney:pose==='spoon-concert',spoonTrip,turnBeforeWalk,bathroomDoor};
                 if(enabled&&!reducedMotion.matches) stepIn(0);
                 sync();
